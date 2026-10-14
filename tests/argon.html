@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Google Liquid — 3D Horizon Experience</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --g-blue: #4285F4;
+      --g-red: #EA4335;
+      --g-yellow: #FBBC05;
+      --g-green: #34A853;
+      --glass-bg: rgba(255, 255, 255, 0.55);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --text-dark: #1e2229;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f0f4f9;
+      color: var(--text-dark);
+    }
+
+    /* Ambient animated liquid background blobs */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 20%, #ffffff 0%, #e8eef7 100%);
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.48;
+      animation: floatBlob 18s infinite alternate ease-in-out;
+    }
+
+    .blob-blue { width: 45vw; height: 45vw; background: var(--g-blue); top: -12%; left: -8%; animation-delay: 0s; }
+    .blob-red { width: 40vw; height: 40vw; background: var(--g-red); top: 8%; right: -10%; animation-delay: -4s; }
+    .blob-yellow { width: 35vw; height: 35vw; background: var(--g-yellow); bottom: -12%; left: 18%; animation-delay: -8s; }
+    .blob-green { width: 38vw; height: 38vw; background: var(--g-green); bottom: 12%; right: 12%; animation-delay: -12s; }
+
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(5vw, -4vh) scale(1.12); }
+      100% { transform: translate(-4vw, 6vh) scale(0.94); }
+    }
+
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      touch-action: none;
+    }
+
+    /* HUD & Instructions */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2.2rem;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 22px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(66, 133, 244, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .g-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .g-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .g-dots span:nth-child(1) { background: var(--g-blue); }
+    .g-dots span:nth-child(2) { background: var(--g-red); }
+    .g-dots span:nth-child(3) { background: var(--g-yellow); }
+    .g-dots span:nth-child(4) { background: var(--g-green); }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: -0.02em;
+      color: #202124;
+    }
+
+    /* Pull Instruction Pill */
+    .pull-hint {
+      margin-bottom: 15vh;
+      text-align: center;
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+
+    .pull-hint.hidden {
+      opacity: 0;
+      transform: translateY(24px) scale(0.92);
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 28px;
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(24px) saturate(200%);
+      -webkit-backdrop-filter: blur(24px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 28px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06), inset 0 2px 4px rgba(255, 255, 255, 0.9);
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #3c4043;
+    }
+
+    .chevron-anim {
+      width: 20px;
+      height: 20px;
+      stroke: var(--g-blue);
+      stroke-width: 2.5;
+      fill: none;
+      animation: bounceDown 1.6s infinite ease-in-out;
+    }
+
+    @keyframes bounceDown {
+      0%, 100% { transform: translateY(-3px); opacity: 0.5; }
+      50% { transform: translateY(5px); opacity: 1; }
+    }
+
+    /* Tension Meter Bar */
+    .tension-meter {
+      position: fixed;
+      bottom: 4.5vh;
+      width: 180px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 99px;
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.8);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .tension-meter.active {
+      opacity: 1;
+    }
+
+    .tension-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--g-blue), var(--g-red), var(--g-yellow), var(--g-green));
+      border-radius: 99px;
+      transition: width 0.05s linear;
+    }
+
+    /* Horizon App Intro Card (Destination) */
+    .app-intro-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.84) translateY(35px);
+      transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .app-intro-modal.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    .liquid-card {
+      width: min(780px, 94vw);
+      padding: 3.2rem 3rem;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.38) 100%);
+      backdrop-filter: blur(36px) saturate(210%);
+      -webkit-backdrop-filter: blur(36px) saturate(210%);
+      border-radius: 40px;
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 35px 90px rgba(32, 33, 36, 0.14),
+        0 8px 25px rgba(66, 133, 244, 0.12),
+        inset 0 2px 4px rgba(255, 255, 255, 1),
+        inset 0 -2px 12px rgba(66, 133, 244, 0.08);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Specular glass sheen across the card */
+    .liquid-card::before {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -60%;
+      width: 220%;
+      height: 220%;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.65), transparent 45%);
+      pointer-events: none;
+    }
+
+    .chip-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 255, 255, 1);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--g-blue);
+      margin-bottom: 1.2rem;
+      box-shadow: 0 4px 15px rgba(66, 133, 244, 0.12);
+    }
+
+    .hero-title {
+      font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      margin-bottom: 1rem;
+      background: linear-gradient(120deg, #1a1c20 15%, #4285F4 55%, #EA4335 80%, #FBBC05 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      font-size: 1.08rem;
+      line-height: 1.6;
+      color: #4a4f57;
+      max-width: 540px;
+      margin: 0 auto 2.2rem;
+      font-weight: 500;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 2.4rem;
+    }
+
+    .glass-tile {
+      padding: 1.35rem 1.1rem;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+      transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.3s ease;
+      text-align: left;
+    }
+
+    .glass-tile:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 18px 35px rgba(66, 133, 244, 0.14), inset 0 1px 2px rgba(255, 255, 255, 1);
+    }
+
+    .tile-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: #fff;
+    }
+
+    .tile-blue { background: linear-gradient(135deg, #4285F4, #7baaf7); }
+    .tile-red { background: linear-gradient(135deg, #EA4335, #f28b82); }
+    .tile-green { background: linear-gradient(135deg, #34A853, #81c995); }
+
+    .glass-tile h3 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #202124;
+    }
+
+    .glass-tile p {
+      font-size: 0.82rem;
+      color: #5f6368;
+      line-height: 1.45;
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-liquid {
+      cursor: pointer;
+      border: none;
+      outline: none;
+      padding: 15px 32px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.96rem;
+      transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.25s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4285F4 0%, #2b6de0 100%);
+      color: #ffffff;
+      box-shadow: 0 12px 28px rgba(66, 133, 244, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 16px 36px rgba(66, 133, 244, 0.48);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.78);
+      color: #202124;
+      border: 1px solid rgba(255, 255, 255, 0.98);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .btn-secondary:hover {
+      background: #ffffff;
+      transform: translateY(-2px);
+    }
+
+    @media (max-width: 680px) {
+      .feature-grid { grid-template-columns: 1fr; }
+      .liquid-card { padding: 2.2rem 1.5rem; border-radius: 30px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Soft Google-colored Ambient Backdrop -->
+  <div class="ambient-bg">
+    <div class="blob blob-blue"></div>
+    <div class="blob blob-red"></div>
+    <div class="blob blob-yellow"></div>
+    <div class="blob blob-green"></div>
+  </div>
+
+  <!-- 3D WebGL Canvas -->
+  <div id="webgl-container"></div>
+
+  <!-- Foreground UI Overlay -->
+  <div class="ui-layer">
+    <div class="top-bar">
+      <div class="g-dots">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <span class="brand-title">Google Liquid OS</span>
+    </div>
+
+    <div class="pull-hint" id="pullHint">
+      <div class="pill-badge">
+        <span>Pull the Liquid Orb down to slingshot into the horizon</span>
+        <svg class="chevron-anim" viewBox="0 0 24 24">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </div>
+    </div>
+
+    <div class="tension-meter" id="tensionMeter">
+      <div class="tension-fill" id="tensionFill"></div>
+    </div>
+  </div>
+
+  <!-- Destination App Intro Modal in the Horizon -->
+  <div class="app-intro-modal" id="appIntroModal">
+    <div class="liquid-card">
+      <div class="chip-tag">✦ Horizon OS 4.0 • Liquid Glass</div>
+      <h1 class="hero-title">Spatial Intelligence, Fluidly Designed.</h1>
+      <p class="hero-subtitle">
+        Welcome to the horizon. Every surface bends light in real time, responding to touch with organic elasticity and kinetic physics.
+      </p>
+
+      <div class="feature-grid">
+        <div class="glass-tile">
+          <div class="tile-icon tile-blue">◈</div>
+          <h3>Refractive Optics</h3>
+          <p>Real-time IOR dispersion and specular transmission across every UI layer.</p>
+        </div>
+        <div class="glass-tile">
+          <div class="tile-icon tile-red">◉</div>
+          <h3>Elastic Physics</h3>
+          <p>Spring-driven organic geometry that stretches and rebounds naturally.</p>
+        </div>
+        <div class="glass-tile">
+          <div class="tile-icon tile-green">✦</div>
+          <h3>Horizon Warp</h3>
+          <p>Seamless spatial transitions connecting depth, light, and motion.</p>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button class="btn-liquid btn-primary" id="pulseOrbBtn">Pulse Liquid Core</button>
+        <button class="btn-liquid btn-secondary" id="resetJourneyBtn">Slingshot Again ↺</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js + RoomEnvironment via ESM -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // --- DOM References ---
+    const container = document.getElementById('webgl-container');
+    const pullHint = document.getElementById('pullHint');
+    const tensionMeter = document.getElementById('tensionMeter');
+    const tensionFill = document.getElementById('tensionFill');
+    const appIntroModal = document.getElementById('appIntroModal');
+    const resetJourneyBtn = document.getElementById('resetJourneyBtn');
+    const pulseOrbBtn = document.getElementById('pulseOrbBtn');
+
+    // --- Scene, Camera, Renderer ---
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xeef3fb, 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 300);
+    const INITIAL_CAM_Z = 14;
+    const INITIAL_CAM_Y = 0.5;
+    camera.position.set(0, INITIAL_CAM_Y, INITIAL_CAM_Z);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    // Studio Environment Map for ultra-clean Liquid Glass reflections
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    // --- Google 4-Color Dynamic Point Lights ---
+    const googleColors = [0x4285F4, 0xEA4335, 0xFBBC05, 0x34A853];
+    const pointLights = [];
+
+    googleColors.forEach((hex, idx) => {
+      const light = new THREE.PointLight(hex, 35, 45, 1.5);
+      const angle = (idx / googleColors.length) * Math.PI * 2;
+      light.position.set(Math.cos(angle) * 6, Math.sin(angle) * 6, 6);
+      scene.add(light);
+      pointLights.push({ light, baseAngle: angle });
+    });
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 2.5);
+    dirLight.position.set(5, 12, 10);
+    scene.add(dirLight);
+
+    // --- Shared Liquid Glass Material Factory ---
+    function createLiquidGlassMaterial(tintHex = 0xffffff, transmission = 0.96, ior = 1.45) {
+      return new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(tintHex),
+        metalness: 0.02,
+        roughness: 0.05,
+        transmission: transmission,
+        thickness: 3.2,
+        ior: ior,
+        reflectivity: 0.95,
+        iridescence: 0.65,
+        iridescenceIOR: 1.35,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        attenuationColor: new THREE.Color(0xdbe9ff),
+        attenuationDistance: 4.5,
+        envMapIntensity: 1.7
+      });
+    }
+
+    // --- 1. Interactive Hero Liquid Orb at Bottom ---
+    const ORB_REST_POS = new THREE.Vector3(0, -2.3, 4.5);
+    const orbGeo = new THREE.IcosahedronGeometry(1.35, 28); // High detail for smooth liquid vertex morphing
+    // Save base vertex positions for organic deformation
+    const basePositions = new Float32Array(orbGeo.attributes.position.array.length);
+    basePositions.set(orbGeo.attributes.position.array);
+
+    const orbMat = createLiquidGlassMaterial(0xffffff, 0.98, 1.48);
+    const liquidOrb = new THREE.Mesh(orbGeo, orbMat);
+    liquidOrb.position.copy(ORB_REST_POS);
+    scene.add(liquidOrb);
+
+    // Inner glowing Google-colored core inside the translucent orb
+    const coreGeo = new THREE.SphereGeometry(0.52, 32, 32);
+    const coreMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0x4285F4,
+      emissiveIntensity: 1.8,
+      roughness: 0.2
+    });
+    const innerCore = new THREE.Mesh(coreGeo, coreMat);
+    liquidOrb.add(innerCore);
+
+    // --- 2. Elastic Slingshot Tension Cradles (Left & Right Anchors) ---
+    const anchorLeft = new THREE.Vector3(-3.2, -2.1, 4.5);
+    const anchorRight = new THREE.Vector3(3.2, -2.1, 4.5);
+
+    const tetherMat = new THREE.LineBasicMaterial({
+      color: 0x4285F4,
+      transparent: true,
+      opacity: 0.0
+    });
+    const tetherGeo = new THREE.BufferGeometry().setFromPoints([anchorLeft, ORB_REST_POS, anchorRight]);
+    const tetherLine = new THREE.Line(tetherGeo, tetherMat);
+    scene.add(tetherLine);
+
+    // --- 3. Horizon Tunnel of Liquid Glass Rings & Floating Droplets ---
+    const tunnelRings = [];
+    const droplets = [];
+    const TUNNEL_COUNT = 18;
+
+    for (let i = 0; i < TUNNEL_COUNT; i++) {
+      const zPos = -i * 6.5 - 2;
+      const radius = 3.6 + Math.sin(i * 0.5) * 0.8;
+      const ringGeo = new THREE.TorusGeometry(radius, 0.16, 24, 90);
+      const tint = googleColors[i % googleColors.length];
+      const ringMat = createLiquidGlassMaterial(tint, 0.92, 1.42);
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.set(0, 0, zPos);
+      ring.rotation.z = i * 0.35;
+      scene.add(ring);
+      tunnelRings.push({ mesh: ring, baseZ: zPos, rotSpeed: (i % 2 === 0 ? 1 : -1) * 0.004 });
+    }
+
+    // Floating colorful glass droplets along the horizon path
+    const dropletGeo = new THREE.SphereGeometry(0.42, 24, 24);
+    for (let i = 0; i < 65; i++) {
+      const tint = googleColors[i % googleColors.length];
+      const dropMat = createLiquidGlassMaterial(tint, 0.9, 1.5);
+      const droplet = new THREE.Mesh(dropletGeo, dropMat);
+
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 2.6 + Math.random() * 7.5;
+      const zPos = 4 - Math.random() * 125;
+
+      droplet.position.set(
+        Math.cos(angle) * dist,
+        Math.sin(angle) * dist,
+        zPos
+      );
+      const scale = 0.35 + Math.random() * 1.15;
+      droplet.scale.setScalar(scale);
+      scene.add(droplet);
+
+      droplets.push({
+        mesh: droplet,
+        baseX: droplet.position.x,
+        baseY: droplet.position.y,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.6 + Math.random() * 1.2
+      });
+    }
+
+    // --- 4. Horizon Destination Sculpture (At z = -112) ---
+    const HORIZON_Z = -112;
+    const horizonGroup = new THREE.Group();
+    horizonGroup.position.set(0, 0, HORIZON_Z);
+    scene.add(horizonGroup);
+
+    const knotGeo = new THREE.TorusKnotGeometry(2.6, 0.65, 180, 32, 2, 3);
+    const knotMat = createLiquidGlassMaterial(0xffffff, 0.97, 1.52);
+    const horizonKnot = new THREE.Mesh(knotGeo, knotMat);
+    horizonGroup.add(horizonKnot);
+
+    // Orbiting Google satellites around the Horizon Sculpture
+    const satellites = [];
+    googleColors.forEach((hex, idx) => {
+      const satGeo = new THREE.SphereGeometry(0.55, 32, 32);
+      const satMat = new THREE.MeshPhysicalMaterial({
+        color: hex,
+        roughness: 0.08,
+        metalness: 0.1,
+        transmission: 0.65,
+        thickness: 1.5,
+        emissive: hex,
+        emissiveIntensity: 0.45,
+        clearcoat: 1
+      });
+      const sat = new THREE.Mesh(satGeo, satMat);
+      horizonGroup.add(sat);
+      satellites.push({ mesh: sat, angleOffset: (idx / 4) * Math.PI * 2 });
+    });
+
+    // --- Interaction State Machine ---
+    // States: 'IDLE' | 'DRAGGING' | 'LAUNCHING' | 'ARRIVED' | 'RETURNING'
+    let appState = 'IDLE';
+    let pullAmount = 0; // 0 to 1
+    let dragOffset = new THREE.Vector2(0, 0);
+    let pointerStart = new THREE.Vector2(0, 0);
+    let launchProgress = 0;
+    let pulseBoost = 0;
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function updatePointerNDC(clientX, clientY) {
+      pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+    }
+
+    function onPointerDown(e) {
+      if (appState !== 'IDLE') return;
+
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      updatePointerNDC(clientX, clientY);
+
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObject(liquidOrb, false);
+
+      // Allow grabbing the orb directly or pulling anywhere in the lower third of the screen
+      if (hits.length > 0 || clientY > window.innerHeight * 0.58) {
+        appState = 'DRAGGING';
+        pointerStart.set(clientX, clientY);
+        pullHint.classList.add('hidden');
+        tensionMeter.classList.add('active');
+        document.body.style.cursor = 'grabbing';
+      }
+    }
+
+    function onPointerMove(e) {
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      updatePointerNDC(clientX, clientY);
+
+      if (appState === 'IDLE') {
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObject(liquidOrb, false);
+        document.body.style.cursor = hits.length > 0 ? 'grab' : 'default';
+        return;
+      }
+
+      if (appState === 'DRAGGING') {
+        const dx = (clientX - pointerStart.x) / window.innerWidth;
+        const dy = Math.max(0, (clientY - pointerStart.y) / (window.innerHeight * 0.32));
+
+        pullAmount = Math.min(1, dy);
+        dragOffset.set(THREE.MathUtils.clamp(dx * 4.5, -1.8, 1.8), -pullAmount * 2.1);
+
+        tensionFill.style.width = `${Math.round(pullAmount * 100)}%`;
+      }
+    }
+
+    function onPointerUp() {
+      if (appState !== 'DRAGGING') return;
+      document.body.style.cursor = 'default';
+      tensionMeter.classList.remove('active');
+
+      // If pulled past threshold (22%), slingshot into the horizon!
+      if (pullAmount > 0.22) {
+        appState = 'LAUNCHING';
+        launchProgress = 0;
+      } else {
+        // Snap back elastically
+        appState = 'IDLE';
+        pullAmount = 0;
+        dragOffset.set(0, 0);
+        pullHint.classList.remove('hidden');
+      }
+    }
+
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    window.addEventListener('touchstart', onPointerDown, { passive: true });
+    window.addEventListener('touchmove', onPointerMove, { passive: true });
+    window.addEventListener('touchend', onPointerUp);
+
+    // --- UI Button Actions ---
+    resetJourneyBtn.addEventListener('click', () => {
+      if (appState !== 'ARRIVED') return;
+      appIntroModal.classList.remove('visible');
+      appState = 'RETURNING';
+      launchProgress = 1;
+    });
+
+    pulseOrbBtn.addEventListener('click', () => {
+      pulseBoost = 1.6;
+    });
+
+    // --- Procedural Liquid Deformation Helper ---
+    function deformLiquidOrb(time, stretchFactor, wobbleIntensity) {
+      const posAttr = orbGeo.attributes.position;
+      const vertex = new THREE.Vector3();
+
+      for (let i = 0; i < posAttr.count; i++) {
+        const ix = i * 3;
+        vertex.set(basePositions[ix], basePositions[ix + 1], basePositions[ix + 2]);
+
+        // Multi-frequency organic liquid wave
+        const noise =
+          Math.sin(vertex.x * 2.6 + time * 3.2) *
+          Math.cos(vertex.y * 2.6 + time * 2.7) *
+          Math.sin(vertex.z * 2.6 + time * 3.5);
+
+        const displacement = 1 + noise * (0.08 + wobbleIntensity * 0.14);
+        vertex.multiplyScalar(displacement);
+
+        // Teardrop / Slingshot taffy stretch when pulled down
+        if (stretchFactor > 0.001) {
+          const verticalPull = 1 + stretchFactor * 0.68;
+          const horizontalPinch = 1 / Math.sqrt(verticalPull);
+          vertex.y *= verticalPull;
+          vertex.x *= horizontalPinch;
+          vertex.z *= horizontalPinch;
+
+          // Taper top slightly to look like a pulled droplet under surface tension
+          if (vertex.y > 0) {
+            const taper = 1 - Math.min(0.45, vertex.y * stretchFactor * 0.22);
+            vertex.x *= taper;
+            vertex.z *= taper;
+          }
+        }
+
+        posAttr.setXYZ(i, vertex.x, vertex.y, vertex.z);
+      }
+
+      posAttr.needsUpdate = true;
+      orbGeo.computeVertexNormals();
+    }
+
+    // --- Smooth Cubic Bezier Easing for Camera Warp ---
+    function easeInOutExpo(x) {
+      return x === 0
+        ? 0
+        : x === 1
+        ? 1
+        : x < 0.5
+        ? Math.pow(2, 20 * x - 10) / 2
+        : (2 - Math.pow(2, -20 * x + 10)) / 2;
+    }
+
+    // --- Main Animation Loop ---
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const elapsed = clock.getElapsedTime();
+      pulseBoost = THREE.MathUtils.lerp(pulseBoost, 0, 0.05);
+
+      // Cycle inner core Google colors smoothly
+      const colorIndex = Math.floor(elapsed * 0.6) % googleColors.length;
+      const nextColorIndex = (colorIndex + 1) % googleColors.length;
+      const mixRatio = (elapsed * 0.6) % 1;
+      const currentColor = new THREE.Color(googleColors[colorIndex]).lerp(
+        new THREE.Color(googleColors[nextColorIndex]),
+        mixRatio
+      );
+      innerCore.material.emissive.copy(currentColor);
+
+      // Orbit the 4 Google Point Lights
+      pointLights.forEach((item, idx) => {
+        const a = item.baseAngle + elapsed * 0.7;
+        item.light.position.x = Math.cos(a) * 7.5;
+        item.light.position.y = Math.sin(a) * 7.5;
+        item.light.position.z = camera.position.z - 6;
+      });
+
+      // State-specific physics & camera kinematics
+      if (appState === 'IDLE') {
+        pullAmount = THREE.MathUtils.lerp(pullAmount, 0, 0.14);
+        dragOffset.lerp(new THREE.Vector2(0, 0), 0.14);
+
+        liquidOrb.position.set(
+          ORB_REST_POS.x + dragOffset.x,
+          ORB_REST_POS.y + Math.sin(elapsed * 2.2) * 0.14 + dragOffset.y,
+          ORB_REST_POS.z
+        );
+        liquidOrb.rotation.y = elapsed * 0.4;
+        liquidOrb.rotation.x = Math.sin(elapsed * 0.8) * 0.2;
+
+        tetherMat.opacity = THREE.MathUtils.lerp(tetherMat.opacity, 0, 0.15);
+        deformLiquidOrb(elapsed, pullAmount, 0.2);
+
+        // Subtle mouse parallax on camera
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, pointerNDC.x * 0.65, 0.05);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, INITIAL_CAM_Y + pointerNDC.y * 0.4, 0.05);
+        camera.position.z = THREE.MathUtils.lerp(camera.position.z, INITIAL_CAM_Z, 0.08);
+        camera.fov = THREE.MathUtils.lerp(camera.fov, 50, 0.08);
+        camera.updateProjectionMatrix();
+      }
+
+      else if (appState === 'DRAGGING') {
+        const targetX = ORB_REST_POS.x + dragOffset.x;
+        const targetY = ORB_REST_POS.y + dragOffset.y;
+        liquidOrb.position.lerp(new THREE.Vector3(targetX, targetY, ORB_REST_POS.z + pullAmount * 1.4), 0.25);
+
+        // Update elastic tether line geometry
+        const pts = [anchorLeft, liquidOrb.position.clone(), anchorRight];
+        tetherGeo.setFromPoints(pts);
+        tetherMat.opacity = pullAmount * 0.75;
+        tetherMat.color.copy(currentColor);
+
+        // Pull back camera FOV slightly like drawing a bowstring
+        camera.fov = THREE.MathUtils.lerp(camera.fov, 50 + pullAmount * 16, 0.15);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, INITIAL_CAM_Y - pullAmount * 0.6, 0.15);
+        camera.updateProjectionMatrix();
+
+        deformLiquidOrb(elapsed * (1 + pullAmount * 1.8), pullAmount, pullAmount * 0.85);
+      }
+
+      else if (appState === 'LAUNCHING') {
+        launchProgress = Math.min(1, launchProgress + 0.011);
+        const eased = easeInOutExpo(launchProgress);
+
+        tetherMat.opacity = THREE.MathUtils.lerp(tetherMat.opacity, 0, 0.2);
+
+        // Slingshot the orb ahead of the camera into the horizon
+        const orbZ = THREE.MathUtils.lerp(ORB_REST_POS.z, HORIZON_Z, Math.min(1, eased * 1.18));
+        const orbY = THREE.MathUtils.lerp(liquidOrb.position.y, 0, 0.12);
+        liquidOrb.position.set(0, orbY, orbZ);
+        liquidOrb.rotation.z += 0.12;
+        liquidOrb.rotation.y += 0.09;
+
+        // Warp speed stretch during mid-flight
+        const midFlightIntensity = Math.sin(launchProgress * Math.PI);
+        deformLiquidOrb(elapsed * 2.5, midFlightIntensity * 0.9, midFlightIntensity);
+
+        // Camera chases the orb through the refractive glass ring tunnel
+        camera.position.z = THREE.MathUtils.lerp(INITIAL_CAM_Z, HORIZON_Z + 10.5, eased);
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, 0, 0.1);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0, 0.1);
+
+        // Hyper-warp FOV surge in the middle of the flight
+        camera.fov = 50 + midFlightIntensity * 38;
+        camera.updateProjectionMatrix();
+
+        if (launchProgress >= 1) {
+          appState = 'ARRIVED';
+          pullAmount = 0;
+          dragOffset.set(0, 0);
+          appIntroModal.classList.add('visible');
+        }
+      }
+
+      else if (appState === 'ARRIVED') {
+        // Keep the orb merged inside the Horizon TorusKnot centerpiece
+        liquidOrb.position.lerp(new THREE.Vector3(0, 0, HORIZON_Z), 0.1);
+        deformLiquidOrb(elapsed, pulseBoost * 0.4, 0.35 + pulseBoost);
+
+        // Gentle floating camera in the Horizon
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, pointerNDC.x * 1.1, 0.04);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, pointerNDC.y * 0.8, 0.04);
+        camera.position.z = THREE.MathUtils.lerp(camera.position.z, HORIZON_Z + 10.5, 0.06);
+        camera.fov = THREE.MathUtils.lerp(camera.fov, 50 + pulseBoost * 8, 0.08);
+        camera.updateProjectionMatrix();
+      }
+
+      else if (appState === 'RETURNING') {
+        launchProgress = Math.max(0, launchProgress - 0.016);
+        const eased = easeInOutExpo(launchProgress);
+
+        camera.position.z = THREE.MathUtils.lerp(INITIAL_CAM_Z, HORIZON_Z + 10.5, eased);
+        liquidOrb.position.z = THREE.MathUtils.lerp(ORB_REST_POS.z, HORIZON_Z, eased);
+        liquidOrb.position.y = THREE.MathUtils.lerp(ORB_REST_POS.y, 0, eased);
+
+        deformLiquidOrb(elapsed, 0.2, 0.3);
+
+        if (launchProgress <= 0) {
+          appState = 'IDLE';
+          pullHint.classList.remove('hidden');
+        }
+      }
+
+      // Animate Horizon Tunnel Rings
+      tunnelRings.forEach((ringObj, i) => {
+        ringObj.mesh.rotation.z += ringObj.rotSpeed;
+        ringObj.mesh.rotation.x = Math.sin(elapsed * 0.7 + i * 0.4) * 0.18;
+      });
+
+      // Animate Floating Glass Droplets
+      droplets.forEach((d) => {
+        d.mesh.position.y = d.baseY + Math.sin(elapsed * d.speed + d.phase) * 0.55;
+        d.mesh.position.x = d.baseX + Math.cos(elapsed * d.speed * 0.8 + d.phase) * 0.35;
+      });
+
+      // Animate Horizon Destination Sculpture & Orbiting Google Satellites
+      horizonKnot.rotation.x = elapsed * 0.35;
+      horizonKnot.rotation.y = elapsed * 0.48;
+      const knotScale = 1 + pulseBoost * 0.22;
+      horizonKnot.scale.setScalar(knotScale);
+
+      satellites.forEach((sat, idx) => {
+        const angle = elapsed * 1.15 + sat.angleOffset;
+        const radius = 4.4 + Math.sin(elapsed * 2 + idx) * 0.4;
+        sat.mesh.position.set(
+          Math.cos(angle) * radius,
+          Math.sin(angle * 1.3) * 2.2,
+          Math.sin(angle) * radius * 0.5
+        );
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // --- Responsive Resize Handler ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
