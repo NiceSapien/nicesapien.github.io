@@ -188,6 +188,17 @@
 
   <script>
     (function () {
+      // Sanitize broken HTML entities (&amp; -> &) injected by bad email clients
+      const rawSearch = window.location.search;
+      const rawHash = window.location.hash;
+      const cleanSearch = rawSearch.replace(/&amp;/gi, '&');
+      const cleanHash = rawHash.replace(/&amp;/gi, '&');
+
+      if (cleanSearch !== rawSearch || cleanHash !== rawHash) {
+        const cleanUrl = window.location.pathname + cleanSearch + cleanHash;
+        window.history.replaceState(null, '', cleanUrl);
+      }
+
       function parseJwt(token) {
         try {
           const base64Url = token.split('.')[1];
@@ -208,14 +219,14 @@
       let accessToken = null;
 
       // 1. Check URL Hash (Default Supabase implicit flow: #access_token=...&...)
-      if (window.location.hash) {
-        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      if (cleanHash) {
+        const hashParams = new URLSearchParams(cleanHash.substring(1));
         accessToken = hashParams.get('access_token');
       }
 
       // 2. Fallback to URL Query params (?access_token=... or ?email=...)
-      if (!accessToken) {
-        const searchParams = new URLSearchParams(window.location.search);
+      if (!accessToken && cleanSearch) {
+        const searchParams = new URLSearchParams(cleanSearch);
         accessToken = searchParams.get('access_token');
         email = searchParams.get('email'); // in case passed directly
       }
@@ -239,11 +250,10 @@
         emailEl.textContent = 'Verified';
       }
 
-      // 5. Pass tokens forward to mobile app scheme if you use custom URI schemes
-      if (window.location.hash) {
+      // 5. Pass sanitized tokens forward to mobile app scheme
+      if (cleanHash) {
         const appBtn = document.getElementById('open-app-btn');
-        // Example: opens nicesapien://#access_token=... so the app can auto-login
-        appBtn.href = 'quill://login-callback' + window.location.hash;
+        appBtn.href = 'quill://login-callback' + cleanHash;
       }
     })();
   </script>
