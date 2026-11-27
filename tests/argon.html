@@ -2,965 +2,475 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Google Liquid — 3D Horizon Experience</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>14600K vs 14700F vs 250K Plus — Dark Gamer Build Guide, 1TB/2TB &amp; GSTIN Tax Math (India)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
   <style>
+    /* Dark Gamer Editorial · Obsidian #090B10 + Electric Cyan #22D3EE + Emerald #34D399 + Violet #A78BFA · 0px sharp edges · 1px hairlines · 3 individual build tables (1 per build) · 2 dark-mode SVG charts · Space Grotesk + Inter + JetBrains Mono */
     :root {
-      --g-blue: #4285F4;
-      --g-red: #EA4335;
-      --g-yellow: #FBBC05;
-      --g-green: #34A853;
-      --glass-bg: rgba(255, 255, 255, 0.55);
-      --glass-border: rgba(255, 255, 255, 0.85);
-      --text-dark: #1e2229;
+      --paper: #090B10;
+      --surface: #0F131C;
+      --ink: #F8FAFC;
+      --ink2: #CBD5E1;
+      --mute: #94A3B8;
+      --hair: #1E293B;
+      --cyan: #22D3EE;
+      --emerald: #34D399;
+      --violet: #A78BFA;
     }
 
-    * {
-      box-sizing: border-box;
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+    body {
       margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    body, html {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: #f0f4f9;
-      color: var(--text-dark);
-    }
-
-    /* Ambient animated liquid background blobs */
-    .ambient-bg {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 20%, #ffffff 0%, #e8eef7 100%);
-    }
-
-    .blob {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(85px);
-      opacity: 0.48;
-      animation: floatBlob 18s infinite alternate ease-in-out;
-    }
-
-    .blob-blue { width: 45vw; height: 45vw; background: var(--g-blue); top: -12%; left: -8%; animation-delay: 0s; }
-    .blob-red { width: 40vw; height: 40vw; background: var(--g-red); top: 8%; right: -10%; animation-delay: -4s; }
-    .blob-yellow { width: 35vw; height: 35vw; background: var(--g-yellow); bottom: -12%; left: 18%; animation-delay: -8s; }
-    .blob-green { width: 38vw; height: 38vw; background: var(--g-green); bottom: 12%; right: 12%; animation-delay: -12s; }
-
-    @keyframes floatBlob {
-      0% { transform: translate(0, 0) scale(1); }
-      50% { transform: translate(5vw, -4vh) scale(1.12); }
-      100% { transform: translate(-4vw, 6vh) scale(0.94); }
-    }
-
-    #webgl-container {
-      position: fixed;
-      inset: 0;
-      z-index: 2;
-      touch-action: none;
-    }
-
-    /* HUD & Instructions */
-    .ui-layer {
-      position: fixed;
-      inset: 0;
-      z-index: 3;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: center;
-      padding: 2.2rem;
-    }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 22px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      border: 1px solid var(--glass-border);
-      border-radius: 999px;
-      box-shadow: 0 10px 30px rgba(66, 133, 244, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    }
-
-    .g-dots {
-      display: flex;
-      gap: 6px;
-    }
-
-    .g-dots span {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-
-    .g-dots span:nth-child(1) { background: var(--g-blue); }
-    .g-dots span:nth-child(2) { background: var(--g-red); }
-    .g-dots span:nth-child(3) { background: var(--g-yellow); }
-    .g-dots span:nth-child(4) { background: var(--g-green); }
-
-    .brand-title {
-      font-weight: 700;
-      font-size: 0.92rem;
-      letter-spacing: -0.02em;
-      color: #202124;
-    }
-
-    /* Pull Instruction Pill */
-    .pull-hint {
-      margin-bottom: 15vh;
-      text-align: center;
-      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
-    }
-
-    .pull-hint.hidden {
-      opacity: 0;
-      transform: translateY(24px) scale(0.92);
-    }
-
-    .pill-badge {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      padding: 14px 28px;
-      background: rgba(255, 255, 255, 0.68);
-      backdrop-filter: blur(24px) saturate(200%);
-      -webkit-backdrop-filter: blur(24px) saturate(200%);
-      border: 1px solid rgba(255, 255, 255, 0.95);
-      border-radius: 28px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06), inset 0 2px 4px rgba(255, 255, 255, 0.9);
-      font-weight: 600;
-      font-size: 0.95rem;
-      color: #3c4043;
-    }
-
-    .chevron-anim {
-      width: 20px;
-      height: 20px;
-      stroke: var(--g-blue);
-      stroke-width: 2.5;
-      fill: none;
-      animation: bounceDown 1.6s infinite ease-in-out;
-    }
-
-    @keyframes bounceDown {
-      0%, 100% { transform: translateY(-3px); opacity: 0.5; }
-      50% { transform: translateY(5px); opacity: 1; }
-    }
-
-    /* Tension Meter Bar */
-    .tension-meter {
-      position: fixed;
-      bottom: 4.5vh;
-      width: 180px;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.5);
-      border-radius: 99px;
-      overflow: hidden;
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255,255,255,0.8);
-      opacity: 0;
-      transition: opacity 0.25s ease;
-    }
-
-    .tension-meter.active {
-      opacity: 1;
-    }
-
-    .tension-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--g-blue), var(--g-red), var(--g-yellow), var(--g-green));
-      border-radius: 99px;
-      transition: width 0.05s linear;
-    }
-
-    /* Horizon App Intro Card (Destination) */
-    .app-intro-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 4;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
-      pointer-events: none;
-      opacity: 0;
-      transform: scale(0.84) translateY(35px);
-      transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .app-intro-modal.visible {
-      opacity: 1;
-      transform: scale(1) translateY(0);
-      pointer-events: auto;
-    }
-
-    .liquid-card {
-      width: min(780px, 94vw);
-      padding: 3.2rem 3rem;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.38) 100%);
-      backdrop-filter: blur(36px) saturate(210%);
-      -webkit-backdrop-filter: blur(36px) saturate(210%);
-      border-radius: 40px;
-      border: 1.5px solid rgba(255, 255, 255, 0.92);
-      box-shadow:
-        0 35px 90px rgba(32, 33, 36, 0.14),
-        0 8px 25px rgba(66, 133, 244, 0.12),
-        inset 0 2px 4px rgba(255, 255, 255, 1),
-        inset 0 -2px 12px rgba(66, 133, 244, 0.08);
-      text-align: center;
-      position: relative;
-      overflow: hidden;
-    }
-
-    /* Specular glass sheen across the card */
-    .liquid-card::before {
-      content: "";
-      position: absolute;
-      top: -60%;
-      left: -60%;
-      width: 220%;
-      height: 220%;
-      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.65), transparent 45%);
-      pointer-events: none;
-    }
-
-    .chip-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 16px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid rgba(255, 255, 255, 1);
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--g-blue);
-      margin-bottom: 1.2rem;
-      box-shadow: 0 4px 15px rgba(66, 133, 244, 0.12);
-    }
-
-    .hero-title {
-      font-size: clamp(2.1rem, 4.5vw, 3.4rem);
-      font-weight: 800;
-      line-height: 1.08;
-      letter-spacing: -0.035em;
-      margin-bottom: 1rem;
-      background: linear-gradient(120deg, #1a1c20 15%, #4285F4 55%, #EA4335 80%, #FBBC05 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .hero-subtitle {
-      font-size: 1.08rem;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       line-height: 1.6;
-      color: #4a4f57;
-      max-width: 540px;
-      margin: 0 auto 2.2rem;
+      padding: 60px clamp(20px, 7.5vw, 96px) 88px;
+    }
+
+    .page {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 0 24px;
+      width: 100%;
+    }
+
+    .col-all { grid-column: 1 / -1; }
+    .measure { max-width: 70ch; }
+
+    .eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: clamp(32px, 3.8vw, 50px);
+      line-height: 1.07;
+      letter-spacing: -0.025em;
+      margin: 0 0 18px;
+      text-wrap: balance;
+      color: var(--ink);
+    }
+
+    .deck {
+      font-size: 17.5px;
+      line-height: 1.5;
+      color: var(--ink2);
+      margin: 0 0 32px;
+      max-width: 70ch;
+    }
+
+    h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: clamp(22px, 2.3vw, 30px);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin: 0 0 12px;
+      color: var(--ink);
+    }
+
+    h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      font-size: 15.5px;
+      color: var(--ink2);
+    }
+
+    a {
+      color: var(--cyan);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+    a:hover { color: var(--ink); }
+
+    .sec-s { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--hair); }
+
+    /* Hero Comparison Strip */
+    .hero-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      padding: 24px 0 28px;
+      border-top: 2px solid var(--cyan);
+      border-bottom: 1px solid var(--hair);
+      margin-bottom: 16px;
+    }
+
+    .metric-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--mute);
+      margin-bottom: 6px;
+    }
+
+    .metric-val {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: clamp(30px, 3.2vw, 42px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .metric-val.cyan { color: var(--cyan); }
+    .metric-val.emerald { color: var(--emerald); }
+    .metric-val.violet { color: var(--violet); }
+
+    .metric-sub {
+      font-size: 13.5px;
+      color: var(--ink2);
+      margin-top: 8px;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 12px;
+      font-size: 14px;
+    }
+
+    th {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      color: var(--mute);
+      padding: 10px 12px 10px 0;
+      border-bottom: 1.5px solid var(--ink2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 12px 11px 0;
+      border-bottom: 1px solid var(--hair);
+      vertical-align: top;
+      color: var(--ink2);
+    }
+
+    td strong { color: var(--ink); font-weight: 600; }
+
+    .num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      white-space: nowrap;
+      text-align: right;
+      color: var(--ink);
+    }
+    th.num { text-align: right; }
+
+    tr.sub-row td {
+      border-top: 1px solid var(--ink2);
+      color: var(--ink);
       font-weight: 500;
     }
 
-    .feature-grid {
+    tr.total-row td {
+      border-top: 1.5px solid var(--cyan);
+      border-bottom: 1.5px solid var(--cyan);
+      font-weight: 700;
+      color: var(--ink);
+      padding-top: 13px;
+      padding-bottom: 13px;
+    }
+
+    /* Lists */
+    ul.clean, ol.clean {
+      margin: 12px 0 20px;
+      padding-left: 20px;
+      color: var(--ink2);
+    }
+    ul.clean li, ol.clean li {
+      margin-bottom: 10px;
+      padding-left: 4px;
+    }
+
+    .two-col {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin-bottom: 2.4rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      margin-top: 16px;
     }
 
-    .glass-tile {
-      padding: 1.35rem 1.1rem;
-      border-radius: 26px;
-      background: rgba(255, 255, 255, 0.56);
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04), inset 0 1px 1px rgba(255, 255, 255, 0.95);
-      transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.3s ease;
-      text-align: left;
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      margin-top: 16px;
     }
 
-    .glass-tile:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 18px 35px rgba(66, 133, 244, 0.14), inset 0 1px 2px rgba(255, 255, 255, 1);
+    /* Figures & Charts */
+    figure {
+      margin: 20px 0 8px;
+      padding: 0;
     }
-
-    .tile-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 12px;
-      font-weight: 800;
-      font-size: 1.1rem;
-      color: #fff;
-    }
-
-    .tile-blue { background: linear-gradient(135deg, #4285F4, #7baaf7); }
-    .tile-red { background: linear-gradient(135deg, #EA4335, #f28b82); }
-    .tile-green { background: linear-gradient(135deg, #34A853, #81c995); }
-
-    .glass-tile h3 {
-      font-size: 0.96rem;
+    .fig-title {
+      font-family: 'Space Grotesk', sans-serif;
       font-weight: 700;
-      margin-bottom: 4px;
-      color: #202124;
+      font-size: 18px;
+      line-height: 1.3;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    figcaption {
+      font-size: 13px;
+      color: var(--mute);
+      margin-top: 8px;
     }
 
-    .glass-tile p {
-      font-size: 0.82rem;
-      color: #5f6368;
-      line-height: 1.45;
+    /* Pull Quote / Verdict Callout */
+    blockquote.verdict {
+      margin: 24px 0;
+      padding: 4px 0 4px 20px;
+      border-left: 3px solid var(--emerald);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px;
+      line-height: 1.4;
+      color: var(--ink);
+      max-width: 62ch;
     }
 
-    .cta-row {
-      display: flex;
-      justify-content: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .btn-liquid {
-      cursor: pointer;
-      border: none;
-      outline: none;
-      padding: 15px 32px;
-      border-radius: 999px;
-      font-family: inherit;
-      font-weight: 700;
-      font-size: 0.96rem;
-      transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.25s ease;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #4285F4 0%, #2b6de0 100%);
-      color: #ffffff;
-      box-shadow: 0 12px 28px rgba(66, 133, 244, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.45);
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-2px) scale(1.03);
-      box-shadow: 0 16px 36px rgba(66, 133, 244, 0.48);
-    }
-
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.78);
-      color: #202124;
-      border: 1px solid rgba(255, 255, 255, 0.98);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
-    }
-
-    .btn-secondary:hover {
-      background: #ffffff;
-      transform: translateY(-2px);
-    }
-
-    @media (max-width: 680px) {
-      .feature-grid { grid-template-columns: 1fr; }
-      .liquid-card { padding: 2.2rem 1.5rem; border-radius: 30px; }
+    @media (max-width: 960px) {
+      .hero-strip, .two-col, .three-col { grid-template-columns: 1fr; gap: 18px; }
+      table { display: block; overflow-x: auto; }
     }
   </style>
 </head>
 <body>
-
-  <!-- Soft Google-colored Ambient Backdrop -->
-  <div class="ambient-bg">
-    <div class="blob blob-blue"></div>
-    <div class="blob blob-red"></div>
-    <div class="blob blob-yellow"></div>
-    <div class="blob blob-green"></div>
-  </div>
-
-  <!-- 3D WebGL Canvas -->
-  <div id="webgl-container"></div>
-
-  <!-- Foreground UI Overlay -->
-  <div class="ui-layer">
-    <div class="top-bar">
-      <div class="g-dots">
-        <span></span><span></span><span></span><span></span>
-      </div>
-      <span class="brand-title">Google Liquid OS</span>
-    </div>
-
-    <div class="pull-hint" id="pullHint">
-      <div class="pill-badge">
-        <span>Pull the Liquid Orb down to slingshot into the horizon</span>
-        <svg class="chevron-anim" viewBox="0 0 24 24">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      </div>
-    </div>
-
-    <div class="tension-meter" id="tensionMeter">
-      <div class="tension-fill" id="tensionFill"></div>
-    </div>
-  </div>
-
-  <!-- Destination App Intro Modal in the Horizon -->
-  <div class="app-intro-modal" id="appIntroModal">
-    <div class="liquid-card">
-      <div class="chip-tag">✦ Horizon OS 4.0 • Liquid Glass</div>
-      <h1 class="hero-title">Spatial Intelligence, Fluidly Designed.</h1>
-      <p class="hero-subtitle">
-        Welcome to the horizon. Every surface bends light in real time, responding to touch with organic elasticity and kinetic physics.
+  <main class="page">
+    <header class="col-all">
+      <div class="eyebrow">INDIA RX 9070 16GB · CH160 PLUS + 250K PLUS · 1TB / 2TB + GSTIN TAX SHIELD</div>
+      <h1>14700F + CH160 Plus Hits ₹1,56,386 Net After GSTIN &amp; Year-1 Tax Shield</h1>
+      <p class="deck">
+        Full browser-verified Indian pricing (November 27, 2026) including ₹16,000 monitor and ₹5,000 keyboard/mouse. Both DDR4 builds (<a href="https://vishalperipherals.com/products/intel-core-i5-14600k-14th-gen-14-core-upto-5-3ghz-lga1700-processor" target="_blank" rel="noopener noreferrer">14600K</a> &amp; <a href="https://vishalperipherals.com/products/intel-core-i7-14700f-desktop-processor" target="_blank" rel="noopener noreferrer">14700F</a>) now feature the <a href="https://computechstore.in/product/deepcool-ch160-plus-r-ch160-bkngm0-g/" target="_blank" rel="noopener noreferrer">DeepCool CH160 Plus</a> portable mATX chassis, reputable <a href="https://www.vedantcomputers.com/deepcool-pl650d-r-pl650d-fc0b-in-v2" target="_blank" rel="noopener noreferrer">DeepCool PL650D</a> ATX 3.1 power, and 1TB vs 2TB NVMe totals.
       </p>
 
-      <div class="feature-grid">
-        <div class="glass-tile">
-          <div class="tile-icon tile-blue">◈</div>
-          <h3>Refractive Optics</h3>
-          <p>Real-time IOR dispersion and specular transmission across every UI layer.</p>
+      <div class="hero-strip">
+        <div>
+          <div class="metric-label">BUILD A · 14600K + CH160 PLUS (1TB / 2TB)</div>
+          <div class="metric-val cyan">₹1,72,923</div>
+          <div class="metric-sub">2TB: ₹1,85,563 · +₹21k Periph: ₹1,93,923 · <strong>Net OOP (1TB): ₹1,54,481</strong></div>
         </div>
-        <div class="glass-tile">
-          <div class="tile-icon tile-red">◉</div>
-          <h3>Elastic Physics</h3>
-          <p>Spring-driven organic geometry that stretches and rebounds naturally.</p>
+        <div>
+          <div class="metric-label">BUILD C · 14700F + CH160 PLUS (1TB / 2TB)</div>
+          <div class="metric-val emerald">₹1,75,314</div>
+          <div class="metric-sub">2TB: ₹1,87,954 · +₹21k Periph: ₹1,96,314 · <strong>Net OOP (1TB): ₹1,56,386</strong></div>
         </div>
-        <div class="glass-tile">
-          <div class="tile-icon tile-green">✦</div>
-          <h3>Horizon Warp</h3>
-          <p>Seamless spatial transitions connecting depth, light, and motion.</p>
+        <div>
+          <div class="metric-label">BUILD B · 250K PLUS + DDR5 (1TB / 2TB)</div>
+          <div class="metric-val violet">₹1,91,372</div>
+          <div class="metric-sub">2TB: ₹2,04,012 · +₹21k Periph: ₹2,12,372 · <strong>Net OOP (1TB): ₹1,69,178</strong></div>
         </div>
       </div>
+    </header>
 
-      <div class="cta-row">
-        <button class="btn-liquid btn-primary" id="pulseOrbBtn">Pulse Liquid Core</button>
-        <button class="btn-liquid btn-secondary" id="resetJourneyBtn">Slingshot Again ↺</button>
+    <section class="col-all sec-s">
+      <div class="two-col">
+        <div>
+          <h2>1TB vs 2TB Cost &amp; Net Out-of-Pocket After GSTIN</h2>
+          <p class="measure">
+            For 2TB storage, buying two <a href="https://mdcomputers.in/product/patriot-p400-lite-1tb-ssd-p400lp1kgm28h" target="_blank" rel="noopener noreferrer">Patriot P400 Lite 1TB Gen4 NVMe</a> drives (2 × ₹12,640 = <strong>₹25,280</strong>) fills both M.2 slots on your motherboard and saves <strong>₹2,119</strong> over the cheapest single 2TB NVMe (<a href="https://mdcomputers.in/catalog/storage/ssd-drive" target="_blank" rel="noopener noreferrer">Acer FA200 2TB</a> at ₹27,399) while avoiding extra SATA cabling inside the 23.6L CH160 Plus.
+          </p>
+          <p class="measure">
+            Under Indian tax rules (18% GST Input Tax Credit on HSN 8471/8473/8528 + Section 32 computer depreciation at 40% WDV/year, halved to <strong>20% in FY 2026–27</strong> for a Nov 27 purchase under 180 days), claiming GSTIN + Year-1 depreciation (at 30% tax slab) cuts your real out-of-pocket cost by <strong>~20.34%</strong> of the GST-inclusive invoice (and ~33.4% cumulatively over 3 years).
+          </p>
+        </div>
+        <div>
+          <figure>
+            <div class="fig-title">Build C (14700F + Monitor + KBM) drops from ₹1,96,314 invoice to ₹1,56,386 net in Year 1</div>
+            <svg viewBox="0 0 640 340" width="100%" role="img" aria-label="Horizontal bar chart comparing 1TB PC + Peripherals invoice vs Net Out-of-Pocket after GSTIN and Year 1 depreciation">
+              <!-- Legend -->
+              <rect x="20" y="10" width="14" height="14" fill="#22D3EE" />
+              <text x="40" y="22" font-family="Inter, sans-serif" font-size="13" fill="#F8FAFC">Net Out-of-Pocket (Y1)</text>
+              <rect x="210" y="10" width="14" height="14" fill="#34D399" />
+              <text x="230" y="22" font-family="Inter, sans-serif" font-size="13" fill="#F8FAFC">18% GST ITC</text>
+              <rect x="345" y="10" width="14" height="14" fill="#A78BFA" />
+              <text x="365" y="22" font-family="Inter, sans-serif" font-size="13" fill="#F8FAFC">Y1 Tax Shield (20% Dep @ 30%)</text>
+
+              <!-- Gridlines: Scale 50,000 INR = 100px -> 1px = 500 INR -->
+              <line x1="115" y1="50" x2="115" y2="275" stroke="#334155" stroke-width="1" />
+              <line x1="215" y1="50" x2="215" y2="275" stroke="#334155" stroke-width="1" stroke-dasharray="3,3" />
+              <line x1="315" y1="50" x2="315" y2="275" stroke="#334155" stroke-width="1" stroke-dasharray="3,3" />
+              <line x1="415" y1="50" x2="415" y2="275" stroke="#334155" stroke-width="1" stroke-dasharray="3,3" />
+              <line x1="515" y1="50" x2="515" y2="275" stroke="#334155" stroke-width="1" stroke-dasharray="3,3" />
+
+              <!-- Build A + Periph (1TB): Total 193,923 = 387.8px. OOP 153956=307.9, GST 29581=59.2, Dep 10386=20.8 -->
+              <text x="14" y="88" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="15" fill="#22D3EE">Build A</text>
+              <text x="14" y="106" font-family="Inter, sans-serif" font-size="13" fill="#94A3B8">14600K + Periph</text>
+              <rect x="115" y="66" width="309.0" height="44" fill="#22D3EE" />
+              <rect x="424.0" y="66" width="59.2" height="44" fill="#34D399" />
+              <rect x="483.2" y="66" width="19.7" height="44" fill="#A78BFA" />
+              <text x="511" y="93" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#F8FAFC">₹1,54,481 net</text>
+
+              <!-- Build C + Periph (1TB): Total 196,314 = 392.6px. OOP 156085=312.2, GST 29946=59.9, Dep 10283=20.6 -->
+              <text x="14" y="158" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="15" fill="#34D399">Build C</text>
+              <text x="14" y="176" font-family="Inter, sans-serif" font-size="13" fill="#94A3B8">14700F + Periph</text>
+              <rect x="115" y="136" width="312.8" height="44" fill="#22D3EE" />
+              <rect x="427.8" y="136" width="59.9" height="44" fill="#34D399" />
+              <rect x="487.7" y="136" width="20.0" height="44" fill="#A78BFA" />
+              <text x="516" y="163" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#F8FAFC">₹1,56,386 net</text>
+
+              <!-- Build B + Periph (1TB): Total 212,372 = 424.7px. OOP 170382=340.8, GST 32396=64.8, Dep 9594=19.2 -->
+              <text x="14" y="228" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="15" fill="#A78BFA">Build B</text>
+              <text x="14" y="246" font-family="Inter, sans-serif" font-size="13" fill="#94A3B8">250K+ + Periph</text>
+              <rect x="115" y="206" width="338.4" height="44" fill="#22D3EE" />
+              <rect x="453.4" y="206" width="64.8" height="44" fill="#34D399" />
+              <rect x="518.2" y="206" width="21.6" height="44" fill="#A78BFA" />
+              <text x="550" y="233" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#F8FAFC">₹1,69,178</text>
+
+              <!-- X Axis Labels -->
+              <text x="115" y="296" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#94A3B8">₹0</text>
+              <text x="215" y="296" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#94A3B8">₹50k</text>
+              <text x="315" y="296" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#94A3B8">₹1.0L</text>
+              <text x="415" y="296" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#94A3B8">₹1.5L</text>
+              <text x="515" y="296" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#94A3B8">₹2.0L</text>
+              <text x="330" y="322" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#94A3B8">Full Setup (PC + ₹16k Monitor + ₹5k KBM) in INR</text>
+            </svg>
+            <figcaption>Full bar = GST-inclusive invoice. Net OOP assumes 18% GST ITC + 20% Year-1 WDV depreciation at 30% slab.</figcaption>
+          </figure>
+        </div>
       </div>
-    </div>
-  </div>
-
-  <!-- Three.js + RoomEnvironment via ESM -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
-      }
-    }
-  </script>
-
-  <script type="module">
-    import * as THREE from 'three';
-    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-
-    // --- DOM References ---
-    const container = document.getElementById('webgl-container');
-    const pullHint = document.getElementById('pullHint');
-    const tensionMeter = document.getElementById('tensionMeter');
-    const tensionFill = document.getElementById('tensionFill');
-    const appIntroModal = document.getElementById('appIntroModal');
-    const resetJourneyBtn = document.getElementById('resetJourneyBtn');
-    const pulseOrbBtn = document.getElementById('pulseOrbBtn');
-
-    // --- Scene, Camera, Renderer ---
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0xeef3fb, 0.0085);
-
-    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 300);
-    const INITIAL_CAM_Z = 14;
-    const INITIAL_CAM_Y = 0.5;
-    camera.position.set(0, INITIAL_CAM_Y, INITIAL_CAM_Z);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    container.appendChild(renderer.domElement);
-
-    // Studio Environment Map for ultra-clean Liquid Glass reflections
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-
-    // --- Google 4-Color Dynamic Point Lights ---
-    const googleColors = [0x4285F4, 0xEA4335, 0xFBBC05, 0x34A853];
-    const pointLights = [];
-
-    googleColors.forEach((hex, idx) => {
-      const light = new THREE.PointLight(hex, 35, 45, 1.5);
-      const angle = (idx / googleColors.length) * Math.PI * 2;
-      light.position.set(Math.cos(angle) * 6, Math.sin(angle) * 6, 6);
-      scene.add(light);
-      pointLights.push({ light, baseAngle: angle });
-    });
-
-    const dirLight = new THREE.DirectionalLight(0xffffff, 2.5);
-    dirLight.position.set(5, 12, 10);
-    scene.add(dirLight);
-
-    // --- Shared Liquid Glass Material Factory ---
-    function createLiquidGlassMaterial(tintHex = 0xffffff, transmission = 0.96, ior = 1.45) {
-      return new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color(tintHex),
-        metalness: 0.02,
-        roughness: 0.05,
-        transmission: transmission,
-        thickness: 3.2,
-        ior: ior,
-        reflectivity: 0.95,
-        iridescence: 0.65,
-        iridescenceIOR: 1.35,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
-        attenuationColor: new THREE.Color(0xdbe9ff),
-        attenuationDistance: 4.5,
-        envMapIntensity: 1.7
-      });
-    }
-
-    // --- 1. Interactive Hero Liquid Orb at Bottom ---
-    const ORB_REST_POS = new THREE.Vector3(0, -2.3, 4.5);
-    const orbGeo = new THREE.IcosahedronGeometry(1.35, 28); // High detail for smooth liquid vertex morphing
-    // Save base vertex positions for organic deformation
-    const basePositions = new Float32Array(orbGeo.attributes.position.array.length);
-    basePositions.set(orbGeo.attributes.position.array);
-
-    const orbMat = createLiquidGlassMaterial(0xffffff, 0.98, 1.48);
-    const liquidOrb = new THREE.Mesh(orbGeo, orbMat);
-    liquidOrb.position.copy(ORB_REST_POS);
-    scene.add(liquidOrb);
-
-    // Inner glowing Google-colored core inside the translucent orb
-    const coreGeo = new THREE.SphereGeometry(0.52, 32, 32);
-    const coreMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: 0x4285F4,
-      emissiveIntensity: 1.8,
-      roughness: 0.2
-    });
-    const innerCore = new THREE.Mesh(coreGeo, coreMat);
-    liquidOrb.add(innerCore);
-
-    // --- 2. Elastic Slingshot Tension Cradles (Left & Right Anchors) ---
-    const anchorLeft = new THREE.Vector3(-3.2, -2.1, 4.5);
-    const anchorRight = new THREE.Vector3(3.2, -2.1, 4.5);
-
-    const tetherMat = new THREE.LineBasicMaterial({
-      color: 0x4285F4,
-      transparent: true,
-      opacity: 0.0
-    });
-    const tetherGeo = new THREE.BufferGeometry().setFromPoints([anchorLeft, ORB_REST_POS, anchorRight]);
-    const tetherLine = new THREE.Line(tetherGeo, tetherMat);
-    scene.add(tetherLine);
-
-    // --- 3. Horizon Tunnel of Liquid Glass Rings & Floating Droplets ---
-    const tunnelRings = [];
-    const droplets = [];
-    const TUNNEL_COUNT = 18;
-
-    for (let i = 0; i < TUNNEL_COUNT; i++) {
-      const zPos = -i * 6.5 - 2;
-      const radius = 3.6 + Math.sin(i * 0.5) * 0.8;
-      const ringGeo = new THREE.TorusGeometry(radius, 0.16, 24, 90);
-      const tint = googleColors[i % googleColors.length];
-      const ringMat = createLiquidGlassMaterial(tint, 0.92, 1.42);
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.position.set(0, 0, zPos);
-      ring.rotation.z = i * 0.35;
-      scene.add(ring);
-      tunnelRings.push({ mesh: ring, baseZ: zPos, rotSpeed: (i % 2 === 0 ? 1 : -1) * 0.004 });
-    }
-
-    // Floating colorful glass droplets along the horizon path
-    const dropletGeo = new THREE.SphereGeometry(0.42, 24, 24);
-    for (let i = 0; i < 65; i++) {
-      const tint = googleColors[i % googleColors.length];
-      const dropMat = createLiquidGlassMaterial(tint, 0.9, 1.5);
-      const droplet = new THREE.Mesh(dropletGeo, dropMat);
-
-      const angle = Math.random() * Math.PI * 2;
-      const dist = 2.6 + Math.random() * 7.5;
-      const zPos = 4 - Math.random() * 125;
-
-      droplet.position.set(
-        Math.cos(angle) * dist,
-        Math.sin(angle) * dist,
-        zPos
-      );
-      const scale = 0.35 + Math.random() * 1.15;
-      droplet.scale.setScalar(scale);
-      scene.add(droplet);
-
-      droplets.push({
-        mesh: droplet,
-        baseX: droplet.position.x,
-        baseY: droplet.position.y,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.6 + Math.random() * 1.2
-      });
-    }
-
-    // --- 4. Horizon Destination Sculpture (At z = -112) ---
-    const HORIZON_Z = -112;
-    const horizonGroup = new THREE.Group();
-    horizonGroup.position.set(0, 0, HORIZON_Z);
-    scene.add(horizonGroup);
-
-    const knotGeo = new THREE.TorusKnotGeometry(2.6, 0.65, 180, 32, 2, 3);
-    const knotMat = createLiquidGlassMaterial(0xffffff, 0.97, 1.52);
-    const horizonKnot = new THREE.Mesh(knotGeo, knotMat);
-    horizonGroup.add(horizonKnot);
-
-    // Orbiting Google satellites around the Horizon Sculpture
-    const satellites = [];
-    googleColors.forEach((hex, idx) => {
-      const satGeo = new THREE.SphereGeometry(0.55, 32, 32);
-      const satMat = new THREE.MeshPhysicalMaterial({
-        color: hex,
-        roughness: 0.08,
-        metalness: 0.1,
-        transmission: 0.65,
-        thickness: 1.5,
-        emissive: hex,
-        emissiveIntensity: 0.45,
-        clearcoat: 1
-      });
-      const sat = new THREE.Mesh(satGeo, satMat);
-      horizonGroup.add(sat);
-      satellites.push({ mesh: sat, angleOffset: (idx / 4) * Math.PI * 2 });
-    });
-
-    // --- Interaction State Machine ---
-    // States: 'IDLE' | 'DRAGGING' | 'LAUNCHING' | 'ARRIVED' | 'RETURNING'
-    let appState = 'IDLE';
-    let pullAmount = 0; // 0 to 1
-    let dragOffset = new THREE.Vector2(0, 0);
-    let pointerStart = new THREE.Vector2(0, 0);
-    let launchProgress = 0;
-    let pulseBoost = 0;
-
-    const raycaster = new THREE.Raycaster();
-    const pointerNDC = new THREE.Vector2();
-
-    function updatePointerNDC(clientX, clientY) {
-      pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
-      pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
-    }
-
-    function onPointerDown(e) {
-      if (appState !== 'IDLE') return;
-
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      updatePointerNDC(clientX, clientY);
-
-      raycaster.setFromCamera(pointerNDC, camera);
-      const hits = raycaster.intersectObject(liquidOrb, false);
-
-      // Allow grabbing the orb directly or pulling anywhere in the lower third of the screen
-      if (hits.length > 0 || clientY > window.innerHeight * 0.58) {
-        appState = 'DRAGGING';
-        pointerStart.set(clientX, clientY);
-        pullHint.classList.add('hidden');
-        tensionMeter.classList.add('active');
-        document.body.style.cursor = 'grabbing';
-      }
-    }
-
-    function onPointerMove(e) {
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      updatePointerNDC(clientX, clientY);
-
-      if (appState === 'IDLE') {
-        raycaster.setFromCamera(pointerNDC, camera);
-        const hits = raycaster.intersectObject(liquidOrb, false);
-        document.body.style.cursor = hits.length > 0 ? 'grab' : 'default';
-        return;
-      }
-
-      if (appState === 'DRAGGING') {
-        const dx = (clientX - pointerStart.x) / window.innerWidth;
-        const dy = Math.max(0, (clientY - pointerStart.y) / (window.innerHeight * 0.32));
-
-        pullAmount = Math.min(1, dy);
-        dragOffset.set(THREE.MathUtils.clamp(dx * 4.5, -1.8, 1.8), -pullAmount * 2.1);
-
-        tensionFill.style.width = `${Math.round(pullAmount * 100)}%`;
-      }
-    }
-
-    function onPointerUp() {
-      if (appState !== 'DRAGGING') return;
-      document.body.style.cursor = 'default';
-      tensionMeter.classList.remove('active');
-
-      // If pulled past threshold (22%), slingshot into the horizon!
-      if (pullAmount > 0.22) {
-        appState = 'LAUNCHING';
-        launchProgress = 0;
-      } else {
-        // Snap back elastically
-        appState = 'IDLE';
-        pullAmount = 0;
-        dragOffset.set(0, 0);
-        pullHint.classList.remove('hidden');
-      }
-    }
-
-    window.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('mousemove', onPointerMove);
-    window.addEventListener('mouseup', onPointerUp);
-    window.addEventListener('touchstart', onPointerDown, { passive: true });
-    window.addEventListener('touchmove', onPointerMove, { passive: true });
-    window.addEventListener('touchend', onPointerUp);
-
-    // --- UI Button Actions ---
-    resetJourneyBtn.addEventListener('click', () => {
-      if (appState !== 'ARRIVED') return;
-      appIntroModal.classList.remove('visible');
-      appState = 'RETURNING';
-      launchProgress = 1;
-    });
-
-    pulseOrbBtn.addEventListener('click', () => {
-      pulseBoost = 1.6;
-    });
-
-    // --- Procedural Liquid Deformation Helper ---
-    function deformLiquidOrb(time, stretchFactor, wobbleIntensity) {
-      const posAttr = orbGeo.attributes.position;
-      const vertex = new THREE.Vector3();
-
-      for (let i = 0; i < posAttr.count; i++) {
-        const ix = i * 3;
-        vertex.set(basePositions[ix], basePositions[ix + 1], basePositions[ix + 2]);
-
-        // Multi-frequency organic liquid wave
-        const noise =
-          Math.sin(vertex.x * 2.6 + time * 3.2) *
-          Math.cos(vertex.y * 2.6 + time * 2.7) *
-          Math.sin(vertex.z * 2.6 + time * 3.5);
-
-        const displacement = 1 + noise * (0.08 + wobbleIntensity * 0.14);
-        vertex.multiplyScalar(displacement);
-
-        // Teardrop / Slingshot taffy stretch when pulled down
-        if (stretchFactor > 0.001) {
-          const verticalPull = 1 + stretchFactor * 0.68;
-          const horizontalPinch = 1 / Math.sqrt(verticalPull);
-          vertex.y *= verticalPull;
-          vertex.x *= horizontalPinch;
-          vertex.z *= horizontalPinch;
-
-          // Taper top slightly to look like a pulled droplet under surface tension
-          if (vertex.y > 0) {
-            const taper = 1 - Math.min(0.45, vertex.y * stretchFactor * 0.22);
-            vertex.x *= taper;
-            vertex.z *= taper;
-          }
-        }
-
-        posAttr.setXYZ(i, vertex.x, vertex.y, vertex.z);
-      }
-
-      posAttr.needsUpdate = true;
-      orbGeo.computeVertexNormals();
-    }
-
-    // --- Smooth Cubic Bezier Easing for Camera Warp ---
-    function easeInOutExpo(x) {
-      return x === 0
-        ? 0
-        : x === 1
-        ? 1
-        : x < 0.5
-        ? Math.pow(2, 20 * x - 10) / 2
-        : (2 - Math.pow(2, -20 * x + 10)) / 2;
-    }
-
-    // --- Main Animation Loop ---
-    const clock = new THREE.Clock();
-
-    function animate() {
-      requestAnimationFrame(animate);
-
-      const elapsed = clock.getElapsedTime();
-      pulseBoost = THREE.MathUtils.lerp(pulseBoost, 0, 0.05);
-
-      // Cycle inner core Google colors smoothly
-      const colorIndex = Math.floor(elapsed * 0.6) % googleColors.length;
-      const nextColorIndex = (colorIndex + 1) % googleColors.length;
-      const mixRatio = (elapsed * 0.6) % 1;
-      const currentColor = new THREE.Color(googleColors[colorIndex]).lerp(
-        new THREE.Color(googleColors[nextColorIndex]),
-        mixRatio
-      );
-      innerCore.material.emissive.copy(currentColor);
-
-      // Orbit the 4 Google Point Lights
-      pointLights.forEach((item, idx) => {
-        const a = item.baseAngle + elapsed * 0.7;
-        item.light.position.x = Math.cos(a) * 7.5;
-        item.light.position.y = Math.sin(a) * 7.5;
-        item.light.position.z = camera.position.z - 6;
-      });
-
-      // State-specific physics & camera kinematics
-      if (appState === 'IDLE') {
-        pullAmount = THREE.MathUtils.lerp(pullAmount, 0, 0.14);
-        dragOffset.lerp(new THREE.Vector2(0, 0), 0.14);
-
-        liquidOrb.position.set(
-          ORB_REST_POS.x + dragOffset.x,
-          ORB_REST_POS.y + Math.sin(elapsed * 2.2) * 0.14 + dragOffset.y,
-          ORB_REST_POS.z
-        );
-        liquidOrb.rotation.y = elapsed * 0.4;
-        liquidOrb.rotation.x = Math.sin(elapsed * 0.8) * 0.2;
-
-        tetherMat.opacity = THREE.MathUtils.lerp(tetherMat.opacity, 0, 0.15);
-        deformLiquidOrb(elapsed, pullAmount, 0.2);
-
-        // Subtle mouse parallax on camera
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, pointerNDC.x * 0.65, 0.05);
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, INITIAL_CAM_Y + pointerNDC.y * 0.4, 0.05);
-        camera.position.z = THREE.MathUtils.lerp(camera.position.z, INITIAL_CAM_Z, 0.08);
-        camera.fov = THREE.MathUtils.lerp(camera.fov, 50, 0.08);
-        camera.updateProjectionMatrix();
-      }
-
-      else if (appState === 'DRAGGING') {
-        const targetX = ORB_REST_POS.x + dragOffset.x;
-        const targetY = ORB_REST_POS.y + dragOffset.y;
-        liquidOrb.position.lerp(new THREE.Vector3(targetX, targetY, ORB_REST_POS.z + pullAmount * 1.4), 0.25);
-
-        // Update elastic tether line geometry
-        const pts = [anchorLeft, liquidOrb.position.clone(), anchorRight];
-        tetherGeo.setFromPoints(pts);
-        tetherMat.opacity = pullAmount * 0.75;
-        tetherMat.color.copy(currentColor);
-
-        // Pull back camera FOV slightly like drawing a bowstring
-        camera.fov = THREE.MathUtils.lerp(camera.fov, 50 + pullAmount * 16, 0.15);
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, INITIAL_CAM_Y - pullAmount * 0.6, 0.15);
-        camera.updateProjectionMatrix();
-
-        deformLiquidOrb(elapsed * (1 + pullAmount * 1.8), pullAmount, pullAmount * 0.85);
-      }
-
-      else if (appState === 'LAUNCHING') {
-        launchProgress = Math.min(1, launchProgress + 0.011);
-        const eased = easeInOutExpo(launchProgress);
-
-        tetherMat.opacity = THREE.MathUtils.lerp(tetherMat.opacity, 0, 0.2);
-
-        // Slingshot the orb ahead of the camera into the horizon
-        const orbZ = THREE.MathUtils.lerp(ORB_REST_POS.z, HORIZON_Z, Math.min(1, eased * 1.18));
-        const orbY = THREE.MathUtils.lerp(liquidOrb.position.y, 0, 0.12);
-        liquidOrb.position.set(0, orbY, orbZ);
-        liquidOrb.rotation.z += 0.12;
-        liquidOrb.rotation.y += 0.09;
-
-        // Warp speed stretch during mid-flight
-        const midFlightIntensity = Math.sin(launchProgress * Math.PI);
-        deformLiquidOrb(elapsed * 2.5, midFlightIntensity * 0.9, midFlightIntensity);
-
-        // Camera chases the orb through the refractive glass ring tunnel
-        camera.position.z = THREE.MathUtils.lerp(INITIAL_CAM_Z, HORIZON_Z + 10.5, eased);
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, 0, 0.1);
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0, 0.1);
-
-        // Hyper-warp FOV surge in the middle of the flight
-        camera.fov = 50 + midFlightIntensity * 38;
-        camera.updateProjectionMatrix();
-
-        if (launchProgress >= 1) {
-          appState = 'ARRIVED';
-          pullAmount = 0;
-          dragOffset.set(0, 0);
-          appIntroModal.classList.add('visible');
-        }
-      }
-
-      else if (appState === 'ARRIVED') {
-        // Keep the orb merged inside the Horizon TorusKnot centerpiece
-        liquidOrb.position.lerp(new THREE.Vector3(0, 0, HORIZON_Z), 0.1);
-        deformLiquidOrb(elapsed, pulseBoost * 0.4, 0.35 + pulseBoost);
-
-        // Gentle floating camera in the Horizon
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, pointerNDC.x * 1.1, 0.04);
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, pointerNDC.y * 0.8, 0.04);
-        camera.position.z = THREE.MathUtils.lerp(camera.position.z, HORIZON_Z + 10.5, 0.06);
-        camera.fov = THREE.MathUtils.lerp(camera.fov, 50 + pulseBoost * 8, 0.08);
-        camera.updateProjectionMatrix();
-      }
-
-      else if (appState === 'RETURNING') {
-        launchProgress = Math.max(0, launchProgress - 0.016);
-        const eased = easeInOutExpo(launchProgress);
-
-        camera.position.z = THREE.MathUtils.lerp(INITIAL_CAM_Z, HORIZON_Z + 10.5, eased);
-        liquidOrb.position.z = THREE.MathUtils.lerp(ORB_REST_POS.z, HORIZON_Z, eased);
-        liquidOrb.position.y = THREE.MathUtils.lerp(ORB_REST_POS.y, 0, eased);
-
-        deformLiquidOrb(elapsed, 0.2, 0.3);
-
-        if (launchProgress <= 0) {
-          appState = 'IDLE';
-          pullHint.classList.remove('hidden');
-        }
-      }
-
-      // Animate Horizon Tunnel Rings
-      tunnelRings.forEach((ringObj, i) => {
-        ringObj.mesh.rotation.z += ringObj.rotSpeed;
-        ringObj.mesh.rotation.x = Math.sin(elapsed * 0.7 + i * 0.4) * 0.18;
-      });
-
-      // Animate Floating Glass Droplets
-      droplets.forEach((d) => {
-        d.mesh.position.y = d.baseY + Math.sin(elapsed * d.speed + d.phase) * 0.55;
-        d.mesh.position.x = d.baseX + Math.cos(elapsed * d.speed * 0.8 + d.phase) * 0.35;
-      });
-
-      // Animate Horizon Destination Sculpture & Orbiting Google Satellites
-      horizonKnot.rotation.x = elapsed * 0.35;
-      horizonKnot.rotation.y = elapsed * 0.48;
-      const knotScale = 1 + pulseBoost * 0.22;
-      horizonKnot.scale.setScalar(knotScale);
-
-      satellites.forEach((sat, idx) => {
-        const angle = elapsed * 1.15 + sat.angleOffset;
-        const radius = 4.4 + Math.sin(elapsed * 2 + idx) * 0.4;
-        sat.mesh.position.set(
-          Math.cos(angle) * radius,
-          Math.sin(angle * 1.3) * 2.2,
-          Math.sin(angle) * radius * 0.5
-        );
-      });
-
-      renderer.render(scene, camera);
-    }
-
-    animate();
-
-    // --- Responsive Resize Handler ---
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-  </script>
+    </section>
+
+    <!-- INDIVIDUAL BUILD A -->
+    <section class="col-all sec-s">
+      <h2>Build A · i5-14600K + DDR4 + CH160 Plus + Digital Cooler</h2>
+      <p class="measure">
+        14C/20T gaming &amp; daily driver rig featuring the <a href="https://computechstore.in/product/deepcool-ak400-digital-se-bk/" target="_blank" rel="noopener noreferrer">AK400 Digital SE</a> status screen (plugs into MSI's internal 9-pin USB 2.0 header) inside the <a href="https://www.deepcool.com/products/Cases/CH160-PLUS-Portable-M-ATX-Compact-Case/2025/21475.shtml" target="_blank" rel="noopener noreferrer">DeepCool CH160 Plus</a>.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Exact Model &amp; Verified Spec</th>
+            <th>Retailer</th>
+            <th class="num">Price (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>CPU</strong></td><td><a href="https://vishalperipherals.com/products/intel-core-i5-14600k-14th-gen-14-core-upto-5-3ghz-lga1700-processor" target="_blank" rel="noopener noreferrer">Intel Core i5-14600K</a> (14C/20T, 5.3 GHz, 181W PL2)</td><td>Vishal Peripherals</td><td class="num">₹28,000</td></tr>
+          <tr><td><strong>Motherboard</strong></td><td><a href="https://www.msi.com/Motherboard/PRO-B760M-A-WIFI-DDR4/Specification" target="_blank" rel="noopener noreferrer">MSI PRO B760M-A WiFi DDR4</a> (<a href="https://computechstore.in/product/msi-pro-b760m-a-wifi-ddr4/" target="_blank" rel="noopener noreferrer">Buy</a> · 12+1 VRM, 4× DIMM, 2× M.2, WiFi 6E)</td><td>Computech Store</td><td class="num">₹14,731</td></tr>
+          <tr><td><strong>RAM (32GB)</strong></td><td>2× <a href="https://computechstore.in/product/evm-desktop-ram-16gb-ddr4-3200mhz/" target="_blank" rel="noopener noreferrer">EVM 16GB DDR4-3200MHz</a> (Dual-Channel)</td><td>Computech Store</td><td class="num">₹18,398</td></tr>
+          <tr><td><strong>GPU</strong></td><td><a href="https://www.powercolor.com/product-detail215.htm" target="_blank" rel="noopener noreferrer">PowerColor Reaper RX 9070 16GB</a> (<a href="https://computechstore.in/product/powercolor-reaper-rx-9070-16gb/" target="_blank" rel="noopener noreferrer">Buy</a> · 304 mm, 2× 8-pin)</td><td>Computech Store</td><td class="num">₹84,599</td></tr>
+          <tr><td><strong>Primary SSD (1TB)</strong></td><td><a href="https://mdcomputers.in/product/patriot-p400-lite-1tb-ssd-p400lp1kgm28h" target="_blank" rel="noopener noreferrer">Patriot P400 Lite 1TB M.2 Gen4 NVMe</a></td><td>MDComputers</td><td class="num">₹12,640</td></tr>
+          <tr><td><strong>Case</strong></td><td><a href="https://www.deepcool.com/products/Cases/CH160-PLUS-Portable-M-ATX-Compact-Case/2025/21475.shtml" target="_blank" rel="noopener noreferrer">DeepCool CH160 Plus</a> (<a href="https://computechstore.in/product/deepcool-ch160-plus-r-ch160-bkngm0-g/" target="_blank" rel="noopener noreferrer">Buy</a> · Top Handle, 342 mm GPU / 164 mm cooler)</td><td>Computech Store</td><td class="num">₹5,649</td></tr>
+          <tr><td><strong>PSU (650W)</strong></td><td><a href="https://www.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PL650D-V2-ATX3.1-Direct-Power-Supply/2024/19091.shtml" target="_blank" rel="noopener noreferrer">DeepCool PL650D 650W ATX 3.1</a> (<a href="https://www.vedantcomputers.com/deepcool-pl650d-r-pl650d-fc0b-in-v2" target="_blank" rel="noopener noreferrer">Buy</a> · 140 mm, 5-yr warranty)</td><td>Vedant Computers</td><td class="num">₹4,498</td></tr>
+          <tr><td><strong>CPU Cooler</strong></td><td><a href="https://computechstore.in/product/deepcool-ak400-digital-se-bk/" target="_blank" rel="noopener noreferrer">DeepCool AK400 Digital SE</a> (157 mm, Temp/Load Screen + ARGB)</td><td>Computech Store</td><td class="num">₹2,998</td></tr>
+          <tr><td><strong>Case Fans</strong></td><td><a href="https://www.vedantcomputers.com/ant-esports-darkflow-black-120mm-3-in-1" target="_blank" rel="noopener noreferrer">Ant Esports Darkflow 120mm 3-Pack</a> (2× top + 1× rear)</td><td>Vedant Computers</td><td class="num">₹1,410</td></tr>
+          <tr><td><strong>Peripherals</strong></td><td>Monitor (₹16,000) + Keyboard &amp; Mouse (₹5,000)</td><td>User Budget</td><td class="num">₹21,000</td></tr>
+          <tr class="sub-row"><td colspan="3"><strong>Build A Totals · 1TB PC Only: ₹1,72,923 · 2TB PC Only (+₹12,640): ₹1,85,563</strong></td><td class="num"><strong>₹1,93,923 (1TB Full)</strong></td></tr>
+          <tr class="total-row"><td colspan="3"><strong>Build A After 18% GST ITC + Y1 Dep (1TB: −₹39,442 | 2TB Full ₹2,06,563 → Net ₹1,64,550)</strong></td><td class="num">₹1,54,481 Net</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- INDIVIDUAL BUILD C -->
+    <section class="col-all sec-s">
+      <h2>Build C · i7-14700F + DDR4 + CH160 Plus (Price-to-Performance Winner)</h2>
+      <p class="measure">
+        20C/28T powerhouse for just ₹2,391 over Build A. Upgrades cooling to the dual-tower <a href="https://www.vedantcomputers.com/deepcool-r-ag620-bkammg2-g" target="_blank" rel="noopener noreferrer">DeepCool AG620 G2 ARGB</a> (159 mm, 6 heatpipes) inside the CH160 Plus.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Exact Model &amp; Verified Spec</th>
+            <th>Retailer</th>
+            <th class="num">Price (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>CPU</strong></td><td><a href="https://vishalperipherals.com/products/intel-core-i7-14700f-desktop-processor" target="_blank" rel="noopener noreferrer">Intel Core i7-14700F</a> (20C/28T, 5.4 GHz, 65W / 219W PL2)</td><td>Vishal Peripherals</td><td class="num">₹30,499</td></tr>
+          <tr><td><strong>Motherboard</strong></td><td><a href="https://www.msi.com/Motherboard/PRO-B760M-A-WIFI-DDR4/Specification" target="_blank" rel="noopener noreferrer">MSI PRO B760M-A WiFi DDR4</a> (<a href="https://computechstore.in/product/msi-pro-b760m-a-wifi-ddr4/" target="_blank" rel="noopener noreferrer">Buy</a> · 12+1 VRM, 4× DIMM, 2× M.2, WiFi 6E)</td><td>Computech Store</td><td class="num">₹14,731</td></tr>
+          <tr><td><strong>RAM (32GB)</strong></td><td>2× <a href="https://computechstore.in/product/evm-desktop-ram-16gb-ddr4-3200mhz/" target="_blank" rel="noopener noreferrer">EVM 16GB DDR4-3200MHz</a> (Dual-Channel)</td><td>Computech Store</td><td class="num">₹18,398</td></tr>
+          <tr><td><strong>GPU</strong></td><td><a href="https://www.powercolor.com/product-detail215.htm" target="_blank" rel="noopener noreferrer">PowerColor Reaper RX 9070 16GB</a> (<a href="https://computechstore.in/product/powercolor-reaper-rx-9070-16gb/" target="_blank" rel="noopener noreferrer">Buy</a> · 304 mm, 2× 8-pin)</td><td>Computech Store</td><td class="num">₹84,599</td></tr>
+          <tr><td><strong>Primary SSD (1TB)</strong></td><td><a href="https://mdcomputers.in/product/patriot-p400-lite-1tb-ssd-p400lp1kgm28h" target="_blank" rel="noopener noreferrer">Patriot P400 Lite 1TB M.2 Gen4 NVMe</a></td><td>MDComputers</td><td class="num">₹12,640</td></tr>
+          <tr><td><strong>Case</strong></td><td><a href="https://www.deepcool.com/products/Cases/CH160-PLUS-Portable-M-ATX-Compact-Case/2025/21475.shtml" target="_blank" rel="noopener noreferrer">DeepCool CH160 Plus</a> (<a href="https://computechstore.in/product/deepcool-ch160-plus-r-ch160-bkngm0-g/" target="_blank" rel="noopener noreferrer">Buy</a> · Top Handle, 164 mm cooler limit)</td><td>Computech Store</td><td class="num">₹5,649</td></tr>
+          <tr><td><strong>PSU (650W)</strong></td><td><a href="https://www.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PL650D-V2-ATX3.1-Direct-Power-Supply/2024/19091.shtml" target="_blank" rel="noopener noreferrer">DeepCool PL650D 650W ATX 3.1</a> (<a href="https://www.vedantcomputers.com/deepcool-pl650d-r-pl650d-fc0b-in-v2" target="_blank" rel="noopener noreferrer">Buy</a> · 140 mm, 5-yr warranty)</td><td>Vedant Computers</td><td class="num">₹4,498</td></tr>
+          <tr><td><strong>CPU Cooler</strong></td><td><a href="https://www.vedantcomputers.com/deepcool-r-ag620-bkammg2-g" target="_blank" rel="noopener noreferrer">DeepCool AG620 G2 ARGB</a> (159 mm Dual-Tower, 6 heatpipes)</td><td>Vedant Computers</td><td class="num">₹2,890</td></tr>
+          <tr><td><strong>Case Fans</strong></td><td><a href="https://www.vedantcomputers.com/ant-esports-darkflow-black-120mm-3-in-1" target="_blank" rel="noopener noreferrer">Ant Esports Darkflow 120mm 3-Pack</a> (2× top + 1× rear)</td><td>Vedant Computers</td><td class="num">₹1,410</td></tr>
+          <tr><td><strong>Peripherals</strong></td><td>Monitor (₹16,000) + Keyboard &amp; Mouse (₹5,000)</td><td>User Budget</td><td class="num">₹21,000</td></tr>
+          <tr class="sub-row"><td colspan="3"><strong>Build C Totals · 1TB PC Only: ₹1,75,314 · 2TB PC Only (+₹12,640): ₹1,87,954</strong></td><td class="num"><strong>₹1,96,314 (1TB Full)</strong></td></tr>
+          <tr class="total-row"><td colspan="3"><strong>Build C After 18% GST ITC + Y1 Dep (1TB: −₹39,928 | 2TB Full ₹2,08,954 → Net ₹1,66,455)</strong></td><td class="num">₹1,56,386 Net</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- INDIVIDUAL BUILD B -->
+    <section class="col-all sec-s">
+      <h2>Build B · Core Ultra 5 250K Plus + DDR5 + Box C Air V2</h2>
+      <p class="measure">
+        LGA1851 efficiency build (159W PL2) using the compact <a href="https://mdcomputers.in/product/ant-esports-box-c-air-v2-mini-tower-cabinet" target="_blank" rel="noopener noreferrer">Ant Esports Box C Air V2</a> (built-in top handle + 1× rear fan). Add ₹1,799 if you also want the CH160 Plus here.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Exact Model &amp; Verified Spec</th>
+            <th>Retailer</th>
+            <th class="num">Price (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>CPU</strong></td><td><a href="https://computechstore.in/product/intel-core-ultra-5-250k-plus-processor/" target="_blank" rel="noopener noreferrer">Intel Core Ultra 5 250K Plus</a> (18C/18T, 5.3 GHz, 159W PL2)</td><td>Computech Store</td><td class="num">₹23,188</td></tr>
+          <tr><td><strong>Motherboard</strong></td><td><a href="https://www.gigabyte.com/Motherboard/B860M-DS3H-WIFI6E-rev-1x/sp" target="_blank" rel="noopener noreferrer">Gigabyte B860M DS3H WiFi6E</a> (<a href="https://computechstore.in/product/gigabyte-b860m-ds3h-wifi6e-motherboard/" target="_blank" rel="noopener noreferrer">Buy</a> · 4× DDR5, 2× M.2, WiFi 6E)</td><td>Computech Store</td><td class="num">₹17,299</td></tr>
+          <tr><td><strong>RAM (32GB)</strong></td><td>2× <a href="https://computechstore.in/product/evm-16gb-ddr5-4800mhz-ram/" target="_blank" rel="noopener noreferrer">EVM 16GB DDR5-4800MHz</a> (Dual-Channel)</td><td>Computech Store</td><td class="num">₹40,998</td></tr>
+          <tr><td><strong>GPU</strong></td><td><a href="https://www.powercolor.com/product-detail215.htm" target="_blank" rel="noopener noreferrer">PowerColor Reaper RX 9070 16GB</a> (<a href="https://computechstore.in/product/powercolor-reaper-rx-9070-16gb/" target="_blank" rel="noopener noreferrer">Buy</a> · 304 mm, 2× 8-pin)</td><td>Computech Store</td><td class="num">₹84,599</td></tr>
+          <tr><td><strong>Primary SSD (1TB)</strong></td><td><a href="https://mdcomputers.in/product/patriot-p400-lite-1tb-ssd-p400lp1kgm28h" target="_blank" rel="noopener noreferrer">Patriot P400 Lite 1TB M.2 Gen4 NVMe</a></td><td>MDComputers</td><td class="num">₹12,640</td></tr>
+          <tr><td><strong>Case</strong></td><td><a href="https://mdcomputers.in/product/ant-esports-box-c-air-v2-mini-tower-cabinet" target="_blank" rel="noopener noreferrer">Ant Esports Box C Air V2</a> (Top Handle, 340 mm GPU / 175 mm cooler)</td><td>MDComputers</td><td class="num">₹3,850</td></tr>
+          <tr><td><strong>PSU (650W)</strong></td><td><a href="https://www.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PL650D-V2-ATX3.1-Direct-Power-Supply/2024/19091.shtml" target="_blank" rel="noopener noreferrer">DeepCool PL650D 650W ATX 3.1</a> (<a href="https://www.vedantcomputers.com/deepcool-pl650d-r-pl650d-fc0b-in-v2" target="_blank" rel="noopener noreferrer">Buy</a> · 140 mm, 5-yr warranty)</td><td>Vedant Computers</td><td class="num">₹4,498</td></tr>
+          <tr><td><strong>CPU Cooler</strong></td><td><a href="https://www.vedantcomputers.com/deepcool-r-ag620-bkammg2-g" target="_blank" rel="noopener noreferrer">DeepCool AG620 G2 ARGB</a> (159 mm Dual-Tower)</td><td>Vedant Computers</td><td class="num">₹2,890</td></tr>
+          <tr><td><strong>Case Fans</strong></td><td><a href="https://www.vedantcomputers.com/ant-esports-darkflow-black-120mm-3-in-1" target="_blank" rel="noopener noreferrer">Ant Esports Darkflow 120mm 3-Pack</a> (+1 pre-installed rear)</td><td>Vedant Computers</td><td class="num">₹1,410</td></tr>
+          <tr><td><strong>Peripherals</strong></td><td>Monitor (₹16,000) + Keyboard &amp; Mouse (₹5,000)</td><td>User Budget</td><td class="num">₹21,000</td></tr>
+          <tr class="sub-row"><td colspan="3"><strong>Build B Totals · 1TB PC Only: ₹1,91,372 · 2TB PC Only (+₹12,640): ₹2,04,012</strong></td><td class="num"><strong>₹2,12,372 (1TB Full)</strong></td></tr>
+          <tr class="total-row"><td colspan="3"><strong>Build B After 18% GST ITC + Y1 Dep (1TB: −₹43,194 | 2TB Full ₹2,25,012 → Net ₹1,79,247)</strong></td><td class="num">₹1,69,178 Net</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- COMPATIBILITY, PSU, COOLING & HEADERS VERIFICATION -->
+    <section class="col-all sec-s">
+      <div class="two-col">
+        <div>
+          <h2>Official Compatibility, PSU &amp; 14700F Cooling Check</h2>
+          <ul class="clean">
+            <li><strong>Is 650W Enough? Yes:</strong> Both <a href="https://www.powercolor.com/product-detail215.htm" target="_blank" rel="noopener noreferrer">PowerColor</a> and <a href="https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rx9070-o16g/techspec/" target="_blank" rel="noopener noreferrer">ASUS</a> specify a <strong>650W PSU</strong> for the RX 9070 (~220W GPU + 95–130W CPU gaming = ~330–360W total). The <a href="https://www.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PL650D-V2-ATX3.1-Direct-Power-Supply/2024/19091.shtml" target="_blank" rel="noopener noreferrer">DeepCool PL650D</a> (140 mm, 3× PCIe + 2× EPS) fits CH160 Plus's 140 mm limit cleanly. Want modular 750W Gold? Swap to <a href="https://computechstore.in/product/deepcool-gamer-storm-pn750m-psu/" target="_blank" rel="noopener noreferrer">DeepCool PN750M</a> (₹7,399, +₹2,901).</li>
+            <li><strong>14700F Cooling in CH160 Plus:</strong> The 159 mm <a href="https://www.vedantcomputers.com/deepcool-r-ag620-bkammg2-g" target="_blank" rel="noopener noreferrer">DeepCool AG620 G2 ARGB</a> (6× 6mm heatpipes, dual-tower) clears the 164 mm CH160 Plus limit by 5 mm and easily handles the 14700F's 65W–219W thermal envelope, backed by 2× top + 1× rear Darkflow exhaust/intake fans.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>Motherboard Headers &amp; VRM Audit</h2>
+          <ul class="clean">
+            <li><strong><a href="https://www.msi.com/Motherboard/PRO-B760M-A-WIFI-DDR4/Specification" target="_blank" rel="noopener noreferrer">MSI PRO B760M-A WiFi DDR4</a> (Builds A &amp; C):</strong> 12+1 Duet Rail VRM (8+4-pin EPS), 4× DDR4, 2× PCIe 4.0 M.2, Intel Wi-Fi 6E, <strong>4× fan headers</strong> (1× CPU, 1× Pump, 2× Sys), <strong>2× 5V ARGB</strong>, and <strong>4× internal USB 2.0</strong> ports (for AK400 Digital SE).</li>
+            <li><strong><a href="https://www.gigabyte.com/Motherboard/B860M-DS3H-WIFI6E-rev-1x/sp" target="_blank" rel="noopener noreferrer">Gigabyte B860M DS3H WiFi6E</a> (Build B):</strong> 4× DDR5, 2× M.2 (1× Gen5 + 1× Gen4), Wi-Fi 6E, <strong>4× fan/pump headers</strong>, <strong>3× ARGB Gen2</strong>, and <strong>2× internal USB 2.0</strong> headers.</li>
+          </ul>
+          <blockquote class="verdict">
+            Build C (14700F + CH160 Plus + AG620 G2) is the sweet spot: ₹1,75,314 for the PC (₹1,96,314 with monitor/KBM), dropping to ₹1,56,386 net after GSTIN + Year-1 depreciation.
+          </blockquote>
+        </div>
+      </div>
+    </section>
+  </main>
 </body>
 </html>
